@@ -201,6 +201,26 @@ void stages() {
         }
 }
 
+// Each time step state with the two presence bits apart and together.
+void composedFlags() {
+    struct Composed {
+        bool rate, theta;
+        Dt dt;
+        std::uint8_t flags;
+    };
+    constexpr std::array<Composed, 12> table{{
+        {false, false, Dt::undefined, 0}, {true, false, Dt::undefined, 1},
+        {false, true, Dt::undefined, 2}, {true, true, Dt::undefined, 3},
+        {false, false, Dt::prescribed, 4}, {true, false, Dt::prescribed, 5},
+        {false, true, Dt::prescribed, 6}, {true, true, Dt::prescribed, 7},
+        {false, false, Dt::selected, 8}, {true, false, Dt::selected, 9},
+        {false, true, Dt::selected, 10}, {true, true, Dt::selected, 11},
+    }};
+    for (Composed const &made : table)
+        check(makeFlags(made.rate, made.theta, made.dt) == made.flags);
+    check(ratePresent == 1 && thetaPresent == 2);
+}
+
 // All flag bytes under each status, then the causes of chosen refusals.
 void flagsAndStatus() {
     for (Rule const &rule : rules) {
@@ -241,7 +261,8 @@ void timeSteps() {
         unsigned const values = key.flags & 3u;
         key = withFlags(key, values | 4);
         for (std::uint64_t bits : {std::uint64_t{0}, sign, sign | 1, sign | half, infinity,
-                 infinity | 1, 0x7ff8000000000000, sign | infinity, ~std::uint64_t{0}}) {
+                 infinity | 1, std::uint64_t{0x7ff8000000000000}, sign | infinity,
+                 ~std::uint64_t{0}}) {
             key.dtBits = bits;
             check(validate(key) == Fault::dtBits);
         }
@@ -300,6 +321,7 @@ int main() {
     operations();
     unknownCodes();
     stages();
+    composedFlags();
     flagsAndStatus();
     timeSteps();
     narrowing();
