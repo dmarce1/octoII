@@ -113,6 +113,53 @@ trace packet per supplying peer and one flux packet back per solving peer.
 The returned counts cover sent payload doubles and packets, excluding
 headers and setup. No new HPX action is registered.
 
+## Provisional stage key
+
+`coord/forest_stage_key.hpp` fixes 64 bytes that identify one record of a
+stage protocol. It needs only the standard library. Nothing uses it yet, and
+it is separate from the exchange above. The identity is provisional for all
+13 operations and can still change.
+
+Every field is an unsigned integer, least significant byte first.
+
+| Offset | Bytes | Field | Meaning |
+|---:|---:|---|---|
+| 0 | 8 | `run` | Run name |
+| 8 | 8 | `epoch` | Session within the run |
+| 16 | 8 | `acceptedGeneration` | Layout generation in force |
+| 24 | 8 | `dtBits` | Bits of the binary64 time step |
+| 32 | 8 | `attempt` | Attempt at the step |
+| 40 | 8 | `round` | Position in the message order |
+| 48 | 4 | `step` | Step number |
+| 52 | 4 | `slot` | Roster index of the sender, not a locality or a leaf |
+| 56 | 4 | `count` | Number of records, never bytes |
+| 60 | 1 | `op` | Operation code |
+| 61 | 1 | `stage` | 0 to 2, or 255 for none |
+| 62 | 1 | `status` | 0 success, 1 numerical reject, 2 protocol fault |
+| 63 | 1 | `flags` | Bit 0 rate present, bit 1 theta present, bits 2 and 3 time step state |
+
+The operation codes are 1 `trace`, 2 `flux`, 3 `migrate`, 4 `rate`,
+5 `rateCheck`, 6 `prefix`, 7 `finalFold`, 8 `postLift`, 9 `admission`,
+10 `vote`, 11 `ready`, 12 `effectAck` and 13 `writerStatus`. They belong to
+this key alone. The time step state is 0 undefined, 1 prescribed or 2
+selected. A defined time step is positive and finite. Bits 4 to 7 of the
+flags are zero.
+
+`decode` accepts any 64 bytes and keeps unknown codes. Call `validate` before
+any use. It names the first fault found, or `unspecified` for a combination
+without an assigned meaning. `narrow` refuses a value outside 32 bits and then
+leaves its output unchanged.
+
+- The key has no version field. Both sides must already agree on this layout.
+- It has no destination, payload length or other framing.
+- **Validation alone cannot admit a record.** It checks only which values may
+  occur together. For example, `ready` with a numerical reject passes. The
+  receiver must still compare every field with the record that it expects and
+  decide whether the operation may carry that status.
+
+`Coord.ForestStageKey` compares literal bytes in both directions and checks
+the codes, the value rules and the narrowing limits. It sends no message.
+
 ## Verification and precedents
 
 Include `cmake/coord_forest.cmake` after defining `amr_parallel` and
