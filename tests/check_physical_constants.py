@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Flag physical constant literals in source and executable configuration."""
+from functools import lru_cache
 import math
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -15,13 +17,17 @@ from tools import physical_constants as pc
 EXEMPT = {
     "include/physical_constants.hpp",
     "tools/physical_constants.py",
-    "third_party/helmholtz/tests/physical_constants.inc",
+    "tests/helmholtz/physical_constants.inc",
     "tests/check_physical_constants.cpp",
-    "third_party/helmholtz/third_party/timmes/const.dek",
-    "third_party/helmholtz/third_party/timmes/helmholtz.f90",
+    "tests/helmholtz/timmes/const.dek",
+    "tests/helmholtz/timmes/helmholtz.f90",
 }
-TABLES = {"src/bsk24_segments.inc", "src/m34_predict.hpp"}
-DATA_PREFIX = ("src/tops/", "third_party/helmholtz/src/embedded/")
+TABLES = {
+    "data/bsk24/bsk24_segments.cpp",
+    "data/net90/net90_tables.inc",
+    "src/m34_predict.hpp",
+}
+DATA_PREFIX = ("data/opal/", "data/tops/", "data/helmholtz/embedded/")
 SUFFIX = {
     ".c", ".cc", ".cpp", ".cu", ".cuh", ".f", ".f90", ".h", ".hh", ".hpp",
     ".ipp", ".in", ".dek", ".cmake", ".py", ".sh", ".yml", ".yaml", ".inc",
@@ -129,13 +135,31 @@ def scan(path):
                 yield f"{path}:{index}: {token} resembles {name}; use PhysicalConstants or its generated binding"
 
 
+def source_paths():
+    # CMake identifies a build tree by CMakeCache.txt. Skip generated files
+    # only below the source root, and always check tracked files there.
+    @lru_cache(maxsize=None)
+    def in_build_tree(directory):
+        if directory == ROOT:
+            return False
+        return (directory / "CMakeCache.txt").is_file() or in_build_tree(directory.parent)
+
+    entries = subprocess.check_output(
+        ["git", "ls-files", "-zt", "--cached", "--others", "--exclude-standard"], cwd=ROOT
+    )
+    for entry in os.fsdecode(entries).split("\0"):
+        if not entry:
+            continue
+        path = entry[2:]
+        if entry.startswith("? ") and in_build_tree((ROOT / path).parent):
+            continue
+        yield path
+
+
 def main():
-    paths = subprocess.check_output(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT, text=True
-    ).split("\0")
     failures = [
         result
-        for path in sorted(set(paths))
+        for path in sorted(set(source_paths()))
         if path not in EXEMPT and path not in TABLES
         and not (path.startswith(DATA_PREFIX) and Path(path).suffix in {".inc", ".cpp"})
         and (Path(path).suffix in SUFFIX or Path(path).name == "CMakeLists.txt")

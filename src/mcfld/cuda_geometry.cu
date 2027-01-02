@@ -1,12 +1,12 @@
 // The bounded Cartesian specialization of cut_cell.cpp keeps its corner,
-// plane, triangulation and first-seen vertex order. See MCFLD.md.
+// plane, triangulation and first-seen vertex order. See docs/MCFLD.md.
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
 #include <cuda_runtime.h>
 
-#include "../cuda_common.cuh"
+#include "../cuda_common.hpp"
 #include "cuda_geometry.hpp"
 
 namespace mcfld::cuda_geometry {
