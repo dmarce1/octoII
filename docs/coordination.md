@@ -19,7 +19,7 @@ examples below describe roles, not permanent version pins.
 | Visual inspection | Terra, medium | Review plot labels, units and layout |
 | Implementation and focused validation | Sol, medium | Implement a scoped change and test rollback |
 | Difficult numerical reasoning or independent challenge | Astra, high | Distinguish a conservation defect from a rounding limit |
-| Master decisions and cross-team review | Astra, Ultra | Resolve competing claims, scientific gates and integration order |
+| Master scheduling and integration | Astra, Ultra | Resolve competing claims, scientific gates and integration order |
 
 Give the harder model the smallest unresolved question. Return routine
 implementation and verification to a less expensive worker. First check for a
@@ -29,9 +29,10 @@ Reuse existing evidence and keep idle checks short.
 ### Approval for model and effort settings
 
 **Master always uses the most advanced available Astra version at Ultra.**
-This standing instruction applies to interactive work and scheduled reviews.
+This setting is for coordination. Dedicated reviewers follow the stricter
+[independent review rules](#independent-cross-reviews) below.
 
-Only three worker settings require prior user approval. Ask with a clickable
+Outside reviews, three worker settings require prior user approval. Ask with a clickable
 choice before assigning **Astra Ultra**, **Astra Max** or **Sol Ultra**.
 All other supported settings are at master's discretion.
 
@@ -46,6 +47,46 @@ Use judgment about cost and difficulty within those permissions. The
 [OpenAI credit rate card](https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business)
 helps estimate usage. It does not determine approval. Keep routine work on an
 economical setting and record the reason for a higher effort assignment.
+
+## Independent cross-reviews
+
+Every implementation chat has one dedicated reviewer on the other provider.
+Reuse that review chat for each revision and keep the author and reviewer
+separate. One reviewer handles one implementation chat. Never pool roles,
+review your own implementation, or start two reviews of the same revision.
+The two masters route and schedule work. Codex coordinates shared resources
+and integration. A receipt or review does not authorize another run or push.
+
+Use the newest available version of each family. Match the reviewer to the
+model and effort that produced the specific report, including after a change
+of model. Keep the same review chat when its settings change.
+
+| Codex author | Claude reviewer | Claude author | Codex reviewer |
+|---|---|---|---|
+| Luna | Sonnet | Haiku | Terra |
+| Terra | Opus | Sonnet | Sol |
+| Sol | Fable | Opus | Astra |
+| Astra | Fable | Fable | Astra |
+
+| Author effort | Reviewer effort |
+|---|---|
+| Light or Low | Medium |
+| Medium | High |
+| High | Extra or Extra High |
+| Extra or Extra High | Extra or Extra High |
+
+**Never use Max or Ultra for a review on either provider.** Keep Claude
+Ultracode off for every reviewer. This rule supersedes any other allowance
+for review work. If the required settings or independent context are
+unavailable, hold that review, report the limitation and continue other work.
+
+Record the author, order, report, revision, reviewer identity, model and
+effort. Give the reviewer only the named records and explicitly authorized
+evidence. Permission granted only to a master does not transfer. The reviewer
+returns findings, supporting checks, limits and the smallest next step. Send
+corrections to the original author. Recheck changed evidence with the same
+reviewer. Keep reviewers out of the implementation headcount and progress
+estimate.
 
 ## Assign work that can proceed in parallel
 
@@ -80,7 +121,8 @@ handoff helper to check sequence numbers and references under brief locks.
 | Assign | Master | Write and verify a numbered `GO` or `QUESTION`. Reserve one wake for the exact worker and order under lock, release the lock, then wake the matching idle chat directly. |
 | Pick up | Worker | Poll the file. Check the latest order, earlier receipts, running processes and artifacts. Record `STARTED` once before executing a current, unclaimed `GO`. |
 | Report | Worker | Use the return file only. Record meaningful `PROGRESS`, `REVIEW`, `BLOCKED` or `DONE`. Use `DECISION REQUESTED` at the start of progress needing a decision. |
-| Decide | Master | Check the evidence, update the progress app, issue the next bounded order or a reasoned hold, and acknowledge only the reviewed records. |
+| Review | Assigned reviewer | Check the numbered evidence. Return a disposition with limits and identify anything that needs a correction. |
+| Decide | Master | Check the disposition, update the progress app, issue the next bounded order or a reasoned hold, and acknowledge only the reviewed records. |
 
 A direct wake asks the worker to poll. The order in the file controls scope.
 Do not wake busy, unmatched, held or retired chats. Record delivery or
