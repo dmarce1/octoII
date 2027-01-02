@@ -1636,6 +1636,7 @@ if(BUILD_TESTING)
   set_tests_properties(Problems.GrRadInvalidSpeed PROPERTIES WILL_FAIL TRUE)
 
   include(cmake/fld_owners.cmake)
+  include(cmake/fld_cosmology.cmake)
   problem_test(FldGray --run.problem=radiation_fld --grid.cellsPerAxis=8)
   problem_test(FldMultigroup --run.problem=fld --grid.cellsPerAxis=8
     --radiation.groupEdges=2,5 --radiation.absorption=1,10,40
